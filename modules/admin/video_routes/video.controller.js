@@ -2,6 +2,56 @@ import { PrismaClient } from "@prisma/client";
 import { mediaQueue } from "../../libs/queue.js";
 const prisma = new PrismaClient();
 
+export const uploadMovie =  async (req, res, next) => {
+  try {
+    if (!req.files || !req.files.file) return res.status(400).json({ error: 'Video file is required' });
+
+    const { title, description, genre, category_id , type } = req.body;
+    const videoFile = req.files.file[0]; 
+    const thumbnailFile = req.files.thumbnail ? req.files.thumbnail[0] : null; 
+
+    const content = await prisma.content.create({
+      data: {
+        title: title ?? null,
+        description: description ?? null,
+        genre: genre ?? null,
+        type:type,
+        category_id: category_id,
+        content_type: videoFile.mimetype,
+        original_name: videoFile.originalname,
+        file_size_bytes: BigInt(videoFile.size),
+        storage_provider: 'local', 
+        content_status: 'uploading_local',
+        thumbnail: thumbnailFile ? thumbnailFile.filename : null,
+      },
+    });
+
+    const videoUrl = `/uploads/videos/${videoFile.filename}`;
+    const thumbnailUrl = thumbnailFile ? `/uploads/thumbnails/${thumbnailFile.filename}` : null;
+
+    res.json({
+      id: content.id,
+      status: content.content_status,
+      videoUrl: videoUrl,
+      thumbnailUrl: thumbnailUrl,
+    });
+
+    await mediaQueue.add('push-to-s3', {
+      contentId: content.id,
+      localPath: videoFile.path,
+      thumbnailPath: thumbnailFile ? thumbnailFile.path : null,
+    }, {
+      attempts: 5,
+      backoff: { type: 'exponential', delay: 30_000 },
+      removeOnComplete: true,
+      removeOnFail: false,
+    });
+
+  } catch (err) {
+    next(err);
+    console.log('Error uploading video and thumbnail:', err);
+  }
+}
 export const uploadAReel = async (req, res, next) => {
   try {
     if (!req.user) {
