@@ -5,7 +5,6 @@ node_modules/
 # This is where uploaded files are stored, and it should not be committed to the repository.
 uploads/
 # Environment variables (never commit secrets)
-.env
 
 # Prisma generated files (client and other cache)
 prisma/generated/
@@ -36,7 +35,6 @@ minio-data/videos-dev
 
 
 # Optional: editor/IDE settings
-.vscode/
 .idea/
 
 # Optional: OS junk
@@ -54,4 +52,4 @@ build/
 *.db
 
 # Optional: dotenv files for different envs
-.env.*
+config.bat
