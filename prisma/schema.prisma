@@ -68,6 +68,8 @@ model User {
   postal_code     String?
   type            Type?
 
+  coins Int? @default(0)
+
   deactivation_start_date DateTime?
   deactivation_end_date   DateTime?
 
@@ -110,6 +112,7 @@ model User {
   reels                    Reels[]                   @relation("ReelLikes")
   reelss                   Reels[]
   reelCommentss            ReelComment[]             @relation("ReelCommentLikes")
+  contents                 Content[]
 
   @@map("users")
 }
@@ -354,29 +357,29 @@ model Admin_settings {
 
 // for movie
 
-enum Genra {
-  action
-  adventure
-  animation
-  biography
-  comedy
-  crime
-  documentary
-  drama
-  family
-  fantasy
-  history
-  horror
-  music
-  musical
-  mystery
-  romance
-  sci_fi
-  sport
-  thriller
-  war
-  western
-}
+// enum Genra {
+//   action
+//   adventure
+//   animation
+//   biography
+//   comedy
+//   crime
+//   documentary
+//   drama
+//   family
+//   fantasy
+//   history
+//   horror
+//   music
+//   musical
+//   mystery
+//   romance
+//   sci_fi
+//   sport
+//   thriller
+//   war
+//   western
+// }
 
 enum Content_status {
   published
@@ -396,15 +399,31 @@ model Content {
   id          String    @id @default(cuid())
   created_at  DateTime? @default(now())
   updated_at  DateTime? @updatedAt
+  title       String?
   description String?
-
-  title          String?
-  genre          Genra?
+  price       Decimal? // if is_premium is true, this field indicates the price to access
+                    
+  // genre          Genra?
   category_id    String?
   category       Category?      @relation(fields: [category_id], references: [id])
   content_type   String?
   duration       String? // or Int
   content_status Content_status @default(draft)
+
+  directors            String?
+  writers              String?
+  production_companies String?
+  main_cast            String?
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  parent_id String?
+  parent    Content? @relation("ContentHierarchy", fields: [parent_id], references: [id])
+
+  thumbnail  String? // optional public URL
+  video      String? // optional public URL
+  is_premium Boolean? @default(false) // if true, only premium users can access this content
 
   storage_provider String? // "local" | "s3"
   s3_bucket        String?
@@ -418,13 +437,11 @@ model Content {
   type             String?     @default("4k")
   view_count       Int?        @default(0)
 
-  thumbnail  String? // optional public URL
-  video      String? // optional public URL
-  is_premium Boolean? @default(false) // if true, only premium users can access this content
-
-  Rating Rating[]
-
+  Rating    Rating[]
   Favourite Favourite[]
+  contents  Content[]   @relation("ContentHierarchy")
+
+  @@map("contents")
 }
 
 model Rating {
