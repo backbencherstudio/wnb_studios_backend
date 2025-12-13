@@ -53,23 +53,20 @@ export const submitProfessionalVerification = async (req, res) => {
     let identityUrl, addressUrl, businessUrl;
 
     try {
-      const identityUpload = await uploadFileToS3(
+      identityUrl = await uploadFileToS3(
         identityDocFile,
         "verification/identity"
       );
-      identityUrl = identityUpload.Location || identityUpload.url; // Handle different return structures
 
-      const addressUpload = await uploadFileToS3(
+      addressUrl = await uploadFileToS3(
         addressDocFile,
         "verification/address"
       );
-      addressUrl = addressUpload.Location || addressUpload.url;
 
-      const businessUpload = await uploadFileToS3(
+      businessUrl = await uploadFileToS3(
         businessRegFile,
         "verification/business"
       );
-      businessUrl = businessUpload.Location || businessUpload.url;
     } catch (uploadError) {
       console.error("S3 Upload Error:", uploadError);
       return res.status(500).json({
@@ -77,6 +74,7 @@ export const submitProfessionalVerification = async (req, res) => {
         error: uploadError.message,
       });
     }
+    console.log("upload file", identityUrl, addressUrl, businessUrl);
 
     const verification = await prisma.professionalVerification.upsert({
       where: { user_id: userId },
@@ -112,6 +110,8 @@ export const submitProfessionalVerification = async (req, res) => {
         status: "PENDING",
       },
     });
+
+    console.log("verification record", verification);
 
     await prisma.user.update({
       where: { id: userId },
