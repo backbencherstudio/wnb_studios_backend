@@ -25,14 +25,13 @@ const buildLocalUrl = (file) => {
 };
 
 // Route to get all contents
-r.get("/allContents", verifyUser("admin"), async (req, res) => {
+r.get("/allContents", verifyUser("normal"), async (req, res) => {
   try {
     const rows = await prisma.content.findMany({
       orderBy: { created_at: "desc" },
       select: {
         id: true,
         title: true,
-        genre: true,
         category: {
           select: {
             id: true,
