@@ -2,32 +2,35 @@ import { PrismaClient } from "@prisma/client";
 import { mediaQueue } from "../../libs/queue.js";
 const prisma = new PrismaClient();
 
-export const uploadMovie =  async (req, res, next) => {
+export const uploadMovie = async (req, res, next) => {
   try {
-    if (!req.files || !req.files.file) return res.status(400).json({ error: 'Video file is required' });
+    if (!req.files || !req.files.file)
+      return res.status(400).json({ error: "Video file is required" });
 
-    const { title, description, genre, category_id , type } = req.body;
-    const videoFile = req.files.file[0]; 
-    const thumbnailFile = req.files.thumbnail ? req.files.thumbnail[0] : null; 
+    const { title, description, genre, category_id, type } = req.body;
+    const videoFile = req.files.file[0];
+    const thumbnailFile = req.files.thumbnail ? req.files.thumbnail[0] : null;
 
     const content = await prisma.content.create({
       data: {
         title: title ?? null,
         description: description ?? null,
-        genre: genre ?? null,
-        type:type,
+        // genre: genre ?? null,
+        type: type,
         category_id: category_id,
         content_type: videoFile.mimetype,
         original_name: videoFile.originalname,
         file_size_bytes: BigInt(videoFile.size),
-        storage_provider: 'local', 
-        content_status: 'uploading_local',
+        storage_provider: "local",
+        content_status: "uploading_local",
         thumbnail: thumbnailFile ? thumbnailFile.filename : null,
       },
     });
 
     const videoUrl = `/uploads/videos/${videoFile.filename}`;
-    const thumbnailUrl = thumbnailFile ? `/uploads/thumbnails/${thumbnailFile.filename}` : null;
+    const thumbnailUrl = thumbnailFile
+      ? `/uploads/thumbnails/${thumbnailFile.filename}`
+      : null;
 
     res.json({
       id: content.id,
@@ -36,22 +39,25 @@ export const uploadMovie =  async (req, res, next) => {
       thumbnailUrl: thumbnailUrl,
     });
 
-    await mediaQueue.add('push-to-s3', {
-      contentId: content.id,
-      localPath: videoFile.path,
-      thumbnailPath: thumbnailFile ? thumbnailFile.path : null,
-    }, {
-      attempts: 5,
-      backoff: { type: 'exponential', delay: 30_000 },
-      removeOnComplete: true,
-      removeOnFail: false,
-    });
-
+    await mediaQueue.add(
+      "push-to-s3",
+      {
+        contentId: content.id,
+        localPath: videoFile.path,
+        thumbnailPath: thumbnailFile ? thumbnailFile.path : null,
+      },
+      {
+        attempts: 5,
+        backoff: { type: "exponential", delay: 30_000 },
+        removeOnComplete: true,
+        removeOnFail: false,
+      }
+    );
   } catch (err) {
     next(err);
-    console.log('Error uploading video and thumbnail:', err);
+    console.log("Error uploading video and thumbnail:", err);
   }
-}
+};
 export const uploadAReel = async (req, res, next) => {
   try {
     if (!req.user) {
@@ -276,10 +282,14 @@ export const getAllReels = async (req, res) => {
         id: reel.user.id,
         name: reel.user.name,
         avatar: reel.user.avatar,
+
+        videoUrl: "http://192.168.7.35:9000/sazed/" + reel.s3_key,
       },
       likesCount: reel.likes.length,
       commentsCount: reel.comments.length,
     }));
+
+    console.log(formattedReels);
 
     return res.status(200).json({ success: true, data: formattedReels });
   } catch (error) {
